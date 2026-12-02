@@ -1531,7 +1531,7 @@ textarea { resize: vertical; min-height: 80px; }
     <button class="btn btn-danger" onclick="confirmarNuevaInspeccion()" style="margin-top:0;background:rgba(239,68,68,0.12);border:1px solid var(--danger);color:var(--danger)">🧹 Nueva Inspección — Limpiar Todo</button>
     <!-- V52: Indicador de versión visible — debe coincidir con CACHE_NAME en sw.js -->
     <div style="text-align:center;font-size:10px;color:#666;margin-top:24px;padding:10px;border-top:1px solid var(--slate-lt);">
-      Punch List PWA · <span id="appVersionLabel">V68</span> · WBS Sync: <span id="appLastSync">—</span>
+      Punch List PWA · <span id="appVersionLabel">V69</span> · WBS Sync: <span id="appLastSync">—</span>
     </div>
   </div>
 
@@ -1692,7 +1692,7 @@ textarea { resize: vertical; min-height: 80px; }
   </div>
 </main>
 
-<button id="pdfPrintBtn" onclick="document.getElementById('_pdfFrame').contentWindow.print()">🖨️ Imprimir / Guardar PDF</button>
+<button id="pdfPrintBtn" onclick="imprimirPDF()">🖨️ Imprimir / Guardar PDF</button>
 
 <datalist id="cargos-list">
   <option value="Inspector de Calidad">
@@ -1923,7 +1923,7 @@ let _selectedWBSRecord = null;
 // V52: flag para deshabilitar listeners de persistencia durante cargarBorrador (evita pisar datos)
 let _loadingBorrador = false;
 // V52: versión visible en la UI — debe coincidir con CACHE_NAME en sw.js
-const APP_VERSION = 'V68';
+const APP_VERSION = 'V69';
 
 // ==================== INDEXEDDB ====================
 const DB_NAME = 'PunchListDB';
@@ -3648,6 +3648,29 @@ function fmtFecha(str) {
   return p[2] + '/' + p[1] + '/' + p[0].slice(2);
 }
 
+// V69: disparo robusto del print — Chrome Android ignora print() de un iframe
+// oculto si no se hace focus() antes; además el onclick viejo fallaba mudo si
+// el iframe ya no existía (race con Nueva inspección).
+function imprimirPDF() {
+  const pf = document.getElementById('_pdfFrame');
+  if (!pf || !pf.contentWindow) {
+    showToast('El PDF ya no está disponible — genérelo de nuevo', 'error');
+    const btn = document.getElementById('pdfPrintBtn');
+    if (btn) btn.style.display = 'none';
+    return;
+  }
+  try {
+    pf.contentWindow.focus();
+    pf.contentWindow.print();
+  } catch(e) {
+    // Fallback: imprimir el documento principal — el CSS @media print ya
+    // oculta todo menos el iframe y lo muestra a pantalla completa
+    try { window.print(); } catch(e2) {
+      showToast('No se pudo abrir el diálogo de impresión: ' + e2.message, 'error');
+    }
+  }
+}
+
 async function generatePDF() {
   // Código automático según tipo de caminata
   const _tipoCam = await getConfig('caminata') || 'INSPECCIÓN';
@@ -3864,8 +3887,23 @@ async function generatePDF() {
       document.body.appendChild(pdfFrame);
 
       pdfFrame.onload = () => {
-        document.getElementById('pdfPrintBtn').style.display = 'block';
-        showToast('PDF listo — toque el botón naranja para imprimir');
+        // V69: mostrar el botón recién cuando TODAS las fotos del iframe
+        // terminaron de cargar — cierra la race condition #8 (print en blanco)
+        const _mostrarBtn = () => {
+          document.getElementById('pdfPrintBtn').style.display = 'block';
+          showToast('PDF listo — toque el botón naranja para imprimir');
+        };
+        try {
+          const imgs = Array.from(pdfFrame.contentDocument ? pdfFrame.contentDocument.images : []);
+          const pendientes = imgs.filter(im => !im.complete);
+          if (pendientes.length === 0) { _mostrarBtn(); return; }
+          let faltan = pendientes.length;
+          let listo = false;
+          const unaMenos = () => { faltan--; if (faltan <= 0 && !listo) { listo = true; _mostrarBtn(); } };
+          pendientes.forEach(im => { im.onload = unaMenos; im.onerror = unaMenos; });
+          // Red de seguridad: si algún evento no dispara, mostrar igual a los 4s
+          setTimeout(() => { if (!listo) { listo = true; _mostrarBtn(); } }, 4000);
+        } catch(e) { _mostrarBtn(); }
       };
       pdfFrame.srcdoc = htmlConTitle;
     }

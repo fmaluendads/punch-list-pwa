@@ -1,4 +1,4 @@
-const CACHE_NAME = 'punch-list-v68';
+const CACHE_NAME = 'punch-list-v69';
 const URLS_TO_CACHE = [
   './',
   './index.html',
