@@ -1531,7 +1531,7 @@ textarea { resize: vertical; min-height: 80px; }
     <button class="btn btn-danger" onclick="confirmarNuevaInspeccion()" style="margin-top:0;background:rgba(239,68,68,0.12);border:1px solid var(--danger);color:var(--danger)">🧹 Nueva Inspección — Limpiar Todo</button>
     <!-- V52: Indicador de versión visible — debe coincidir con CACHE_NAME en sw.js -->
     <div style="text-align:center;font-size:10px;color:#666;margin-top:24px;padding:10px;border-top:1px solid var(--slate-lt);">
-      Punch List PWA · <span id="appVersionLabel">V63</span> · WBS Sync: <span id="appLastSync">—</span>
+      Punch List PWA · <span id="appVersionLabel">V68</span> · WBS Sync: <span id="appLastSync">—</span>
     </div>
   </div>
 
@@ -1654,6 +1654,25 @@ textarea { resize: vertical; min-height: 80px; }
           style="margin-top:8px;width:100%;" id="btnAgregarFirmante">
           + Agregar Firmante
         </button>
+      </div>
+    </div>
+
+    <!-- V68: Listado de Asistencia — visible solo en Caminata de Entrega -->
+    <div id="seccionAsistentes" style="display:none;">
+      <div class="form-section">
+        <h3>📋 Listado de Asistencia <span class="cam-badge">CAM-ENT</span></h3>
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">
+          Marque los asistentes presentes &middot; <span id="asistCount" style="color:var(--success);font-weight:600;">0 seleccionados</span>
+        </div>
+        <div id="listaAsistentes"></div>
+        <div style="margin-top:12px;border-top:1px dashed var(--copper);padding-top:10px;">
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">¿No está en la lista? Agréguelo manualmente:</div>
+          <select id="asistManualArea" style="width:100%;margin-bottom:8px;"></select>
+          <div style="display:flex;gap:8px;">
+            <input type="text" id="asistManualNombre" placeholder="Nombre del asistente" style="flex:1;">
+            <button type="button" class="btn btn-secondary" style="width:auto;padding:8px 14px;" onclick="agregarAsistenteManual()">+ Agregar</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -1904,7 +1923,7 @@ let _selectedWBSRecord = null;
 // V52: flag para deshabilitar listeners de persistencia durante cargarBorrador (evita pisar datos)
 let _loadingBorrador = false;
 // V52: versión visible en la UI — debe coincidir con CACHE_NAME en sw.js
-const APP_VERSION = 'V63';
+const APP_VERSION = 'V68';
 
 // ==================== INDEXEDDB ====================
 const DB_NAME = 'PunchListDB';
@@ -3140,6 +3159,20 @@ async function nuevaInspeccion() {
   const listaF = document.getElementById('listaFirmantes');
   if (listaF) listaF.innerHTML = '';
 
+  // V68: Limpiar asistentes
+  _asistentes = [];
+  try { sessionStorage.removeItem('_asistentes_session'); } catch(e) {}
+  if (db) {
+    try {
+      const tx = db.transaction('config', 'readwrite');
+      tx.objectStore('config').delete('_asistentes_idb');
+    } catch(e) {}
+  }
+  const listaA = document.getElementById('listaAsistentes');
+  if (listaA) listaA.innerHTML = '';
+  const cntA = document.getElementById('asistCount');
+  if (cntA) cntA.textContent = '0 seleccionados';
+
   // 5. Destruir iframe PDF y ocultar botón
   const _pf = document.getElementById('_pdfFrame');
   if (_pf) _pf.parentNode.removeChild(_pf);
@@ -3528,7 +3561,7 @@ function buildHTMLInspeccion(codigo, correlativo, fechaEmision, contratoDisplay,
 // ═══════════════════════════════════════════════════════
 function buildHTMLCaminata(tituloPDF, codigo, correlativo, fechaEmision,
     wbsNombre, areaNombre, subsistemaNombre, empresa, contratoDisplay,
-    originadoPor, fotosHTML, tablaHTML, firmasBloque, LOGO, camObservaciones) {
+    originadoPor, fotosHTML, tablaHTML, firmasBloque, LOGO, camObservaciones, asistentes) {
   const logoSrc = LOGO || '';
   const rowspan = correlativo ? 4 : 3;
   const correlativoRow = correlativo
@@ -3543,6 +3576,35 @@ function buildHTMLCaminata(tituloPDF, codigo, correlativo, fechaEmision,
       '<div style="white-space:pre-wrap;line-height:1.5;">' + obs + '</div>' +
       '</div>'
     : '';
+
+  // V68: listado de asistencia — solo CAM-ENT y solo si hay asistentes marcados
+  let asistBloque = '';
+  if (codigo === 'CAM-ENT' && asistentes && asistentes.length > 0) {
+    const escA = function(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+    const areasA = [];
+    asistentes.forEach(function(a) { if (areasA.indexOf(a.area) === -1) areasA.push(a.area); });
+    let filasA = '';
+    let hayManual = false;
+    areasA.forEach(function(ar) {
+      const grupo = asistentes.filter(function(a) { return a.area === ar; });
+      grupo.forEach(function(a, i) {
+        if (a.manual) hayManual = true;
+        filasA += '<tr>' +
+          (i === 0 ? '<td style="border:1px solid #333;padding:4px 8px;vertical-align:middle;" rowspan="' + grupo.length + '">' + escA(ar) + '</td>' : '') +
+          '<td style="border:1px solid #333;padding:4px 8px;">' + escA(a.titular) + (a.manual ? ' *' : '') + '</td>' +
+          '</tr>';
+      });
+    });
+    asistBloque =
+      '<div style="font-weight:bold;font-size:9pt;margin-bottom:4px;">LISTADO DE ASISTENCIA</div>' +
+      '<table style="width:100%;border-collapse:collapse;margin-bottom:' + (hayManual ? '2' : '10') + 'px;font-size:9pt;">' +
+      '<thead><tr style="background:#f0f0f0;font-weight:bold;text-align:center;">' +
+      '<td style="border:1px solid #333;padding:4px;width:35%;">\u00c1REA</td>' +
+      '<td style="border:1px solid #333;padding:4px;">TITULAR</td>' +
+      '</tr></thead>' +
+      '<tbody>' + filasA + '</tbody></table>' +
+      (hayManual ? '<div style="font-size:7pt;color:#555;margin-bottom:10px;">(*) Asistente agregado manualmente</div>' : '');
+  }
 
   return '<!DOCTYPE html><html><head><meta charset="UTF-8">' +
     '<style>@page{size:A4;margin:12mm 15mm 18mm 15mm;' +
@@ -3571,7 +3633,7 @@ function buildHTMLCaminata(tituloPDF, codigo, correlativo, fechaEmision,
     '<td style="border:1px solid #333;padding:5px 8px;width:50%;"><b>N\u00b0 CONTRATO:</b> ' + contratoDisplay + '</td></tr>' +
     '<tr><td colspan="2" style="border:1px solid #333;padding:5px 8px;"><b>FECHA:</b> ' + fechaEmision + '</td></tr>' +
     '</table>' +
-    obsBloque +
+    obsBloque + asistBloque +
     fotosHTML + tablaHTML + firmasBloque +
     '<div class="footer">' + codigo + ' (' + subsistemaNombre + ')</div>' +
     '</body></html>';
@@ -3623,6 +3685,8 @@ async function generatePDF() {
     'Las observaciones encontradas deben ser subsanadas progresivamente durante los avances correspondientes, procurando una utilización eficiente de los recursos disponibles.';
   // V54: observaciones CAM (opcional, vacío = no aparece en el PDF)
   const camObservacionesPDF = (document.getElementById('cam_observaciones')?.value || '').trim();
+  // V68: asistentes — solo Caminata de Entrega
+  const asistentesPDF = (codigo === 'CAM-ENT') ? _asistentes.slice() : [];
 
   // Formatear fecha YYYY-MM-DD → DD-MM-YYYY
   const formatDate = d => {
@@ -3774,7 +3838,7 @@ async function generatePDF() {
         _sinRespConstr_pdf, firmaConstruccionFecha)
     : buildHTMLCaminata(tituloPDF, codigo, correlativo, fechaEmision,
         wbsNombre, areaNombre, subsistemaNombre, empresa, contratoDisplay,
-        originadoPor, fotosHTML, tablaHTML5col, firmasBloque, LOGO, camObservacionesPDF);
+        originadoPor, fotosHTML, tablaHTML5col, firmasBloque, LOGO, camObservacionesPDF, asistentesPDF);
 
   // V56: Pedir nombre del PDF antes de mostrar el iframe — se inyecta en el <title>
   // del HTML para que el navegador lo use como sugerencia en "Guardar como PDF"
@@ -3877,6 +3941,8 @@ async function exportarWord() {
   const _w56_f2fecha  = (document.getElementById('ic_firma2_fecha')?.value) || await getConfig('icFirma2Fecha') || '';
   const _w56_sinRC    = await _getBool('sinRespConstr');
   const _w56_camObs   = (document.getElementById('cam_observaciones')?.value || '').trim();
+  // V68: asistentes — solo Caminata de Entrega
+  const _w68_asist = (codigo === 'CAM-ENT') ? _asistentes.map(a => ({ area: a.area, titular: a.titular, manual: !!a.manual })) : [];
 
   // V56: Pedir nombre de archivo antes de descargar (modal con sugerencia editable)
   const sugerenciaW = _sugerenciaNombreArchivo(codigo, subsistemaNombreW || nombreLabor);
@@ -3903,6 +3969,8 @@ async function exportarWord() {
         sinRespConstr: _w56_sinRC,
         // V54: observaciones CAM (opcional, vacío = no aparece en Word)
         camObservaciones: _w56_camObs,
+        // V68: listado de asistencia CAM-ENT
+        asistentes: _w68_asist,
         // V56: nombre personalizado del archivo
         customFilename: nombreFinal
       });
@@ -4321,6 +4389,38 @@ function _dxBuildBody(d) {
     }
   }
 
+  // V68: Listado de asistencia — solo CAM-ENT, solo si hay asistentes marcados
+  let asistenciaBlock = '';
+  if (tipo === 'CAM' && d.codigo === 'CAM-ENT' && d.asistentes && d.asistentes.length > 0) {
+    const colAreaW = Math.round(9639 * 0.35);
+    const colTitW = 9639 - colAreaW;
+    const rowsAsis = [{
+      header: true,
+      cells:
+        _dxCell(_dxPar('\u00c1REA', { bold: true, sz: 18, align: 'center' }), { w: colAreaW, shading: 'F0F0F0' }) +
+        _dxCell(_dxPar('TITULAR', { bold: true, sz: 18, align: 'center' }), { w: colTitW, shading: 'F0F0F0' })
+    }];
+    const areasAsis = [];
+    d.asistentes.forEach(function(a) { if (areasAsis.indexOf(a.area) === -1) areasAsis.push(a.area); });
+    let hayManualW = false;
+    areasAsis.forEach(function(ar) {
+      const grupo = d.asistentes.filter(function(a) { return a.area === ar; });
+      grupo.forEach(function(a, i) {
+        if (a.manual) hayManualW = true;
+        rowsAsis.push({
+          cells:
+            _dxCell(i === 0 ? _dxPar(ar, { sz: 18 }) : null, { w: colAreaW, vMerge: i === 0 ? 'restart' : true }) +
+            _dxCell(_dxPar((a.titular || '') + (a.manual ? ' *' : ''), { sz: 18 }), { w: colTitW })
+        });
+      });
+    });
+    asistenciaBlock =
+      _dxPar('LISTADO DE ASISTENCIA', { bold: true, sz: 20 }) +
+      _dxTable(rowsAsis, { totalW: 9639, gridCols: [colAreaW, colTitW], cantSplit: true }) +
+      (hayManualW ? _dxPar('(*) Asistente agregado manualmente', { sz: 14 }) : '') +
+      _dxPar('', { sz: 18 });
+  }
+
   // ── Registro fotográfico ──────────────────────────────────────────────
   const fotosCeldas = [];
   for (const it of d.items) {
@@ -4500,7 +4600,7 @@ function _dxBuildBody(d) {
   const body =
     headerTable + _dxPar('', { sz: 8 }) +
     datosTable + _dxPar('', { sz: 8 }) +
-    seccionesCAM +
+    seccionesCAM + asistenciaBlock +
     seccionesIC + fotosBlock + tablaHallazgos + firmasBlock;
 
   return { body, images, subForFooter: d.subsistemaNombre || d.nombreLabor || '' };
@@ -4646,6 +4746,103 @@ function _descargarWord(d) {
 
 
 
+// ==================== ASISTENTES (V68) ====================
+// Listado de asistencia para Caminata de Entrega. Base: DATOS.asistentesCaminata
+// (data.json). _asistentes guarda SOLO los seleccionados: [{area, titular, manual}]
+let _asistentes = [];
+
+function _asistentesBase() {
+  return (window.DATOS && DATOS.asistentesCaminata) ? DATOS.asistentesCaminata : [];
+}
+
+function _asistKey(a) { return a.area + '||' + a.titular; }
+
+function guardarAsistentesIdb() {
+  const data = _asistentes.map(a => ({ area: a.area, titular: a.titular, manual: !!a.manual }));
+  try { sessionStorage.setItem('_asistentes_session', JSON.stringify(data)); } catch(e) {}
+  if (db) {
+    try {
+      const tx = db.transaction('config', 'readwrite');
+      tx.objectStore('config').put({ key: '_asistentes_idb', value: JSON.stringify(data) });
+    } catch(e) {}
+  }
+}
+
+function toggleAsistenteIdx(bi) {
+  const p = _asistentesBase()[bi];
+  if (!p) return;
+  const key = p.area + '||' + p.titular;
+  const idx = _asistentes.findIndex(a => _asistKey(a) === key);
+  if (idx >= 0) _asistentes.splice(idx, 1);
+  else _asistentes.push({ area: p.area, titular: p.titular, manual: false });
+  renderAsistentes();
+  guardarAsistentesIdb();
+}
+
+function quitarAsistenteIdx(mi) {
+  if (mi < 0 || mi >= _asistentes.length) return;
+  _asistentes.splice(mi, 1);
+  renderAsistentes();
+  guardarAsistentesIdb();
+}
+
+function agregarAsistenteManual() {
+  const selArea = document.getElementById('asistManualArea');
+  const inpNombre = document.getElementById('asistManualNombre');
+  const area = selArea ? selArea.value : '';
+  const nombre = inpNombre ? inpNombre.value.trim() : '';
+  if (!area) { showToast('Seleccione el área del asistente', 'error'); return; }
+  if (!nombre) { showToast('Ingrese el nombre del asistente', 'error'); return; }
+  const key = area + '||' + nombre;
+  if (_asistentes.some(a => _asistKey(a) === key)) { showToast('Ese asistente ya está seleccionado', 'error'); return; }
+  _asistentes.push({ area: area, titular: nombre, manual: true });
+  inpNombre.value = '';
+  renderAsistentes();
+  guardarAsistentesIdb();
+  showToast('Asistente agregado — ' + nombre, 'success');
+}
+
+function renderAsistentes() {
+  const cont = document.getElementById('listaAsistentes');
+  if (!cont) return;
+  const base = _asistentesBase();
+  const areas = [];
+  base.forEach(p => { if (areas.indexOf(p.area) === -1) areas.push(p.area); });
+  _asistentes.forEach(a => { if (areas.indexOf(a.area) === -1) areas.push(a.area); });
+  const sel = {};
+  _asistentes.forEach(a => { sel[_asistKey(a)] = true; });
+  let html = '';
+  areas.forEach(area => {
+    html += '<div style="background:var(--slate-lt);border-radius:6px 6px 0 0;padding:6px 10px;margin-top:8px;font-size:12px;font-weight:600;color:var(--text);">' + area + '</div>';
+    base.forEach((p, bi) => {
+      if (p.area !== area) return;
+      const on = !!sel[p.area + '||' + p.titular];
+      html += '<div onclick="toggleAsistenteIdx(' + bi + ')" style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--slate);border-bottom:1px solid var(--coal);cursor:pointer;">' +
+        '<div style="width:20px;height:20px;border-radius:4px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;' +
+        (on ? 'background:var(--success);color:#04342C;' : 'border:1.5px solid var(--text-muted);color:transparent;') + '">✓</div>' +
+        '<span style="font-size:13px;color:' + (on ? 'var(--text)' : 'var(--text-muted)') + ';">' + p.titular + '</span></div>';
+    });
+    _asistentes.forEach((a, mi) => {
+      if (!a.manual || a.area !== area) return;
+      html += '<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--slate);border-bottom:1px solid var(--coal);">' +
+        '<div style="width:20px;height:20px;border-radius:4px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;background:var(--success);color:#04342C;">✓</div>' +
+        '<span style="font-size:13px;color:var(--text);flex:1;">' + a.titular + ' <span style="color:var(--copper-lt);font-size:11px;">(manual)</span></span>' +
+        '<span onclick="quitarAsistenteIdx(' + mi + ')" style="color:var(--danger);font-size:15px;cursor:pointer;padding:0 4px;">✕</span></div>';
+    });
+  });
+  cont.innerHTML = html;
+  const cnt = document.getElementById('asistCount');
+  if (cnt) cnt.textContent = _asistentes.length + (_asistentes.length === 1 ? ' seleccionado' : ' seleccionados');
+  const selArea = document.getElementById('asistManualArea');
+  if (selArea && selArea.options.length === 0) {
+    let opts = '<option value="">Área del asistente…</option>';
+    const areasBase = [];
+    base.forEach(p => { if (areasBase.indexOf(p.area) === -1) areasBase.push(p.area); });
+    areasBase.forEach(a => { opts += '<option value="' + a + '">' + a + '</option>'; });
+    selArea.innerHTML = opts;
+  }
+}
+
 // ==================== FIRMANTES ====================
 const MAX_FIRMANTES = 12; // V63: subido de 10 a 12 (caminatas con más asistentes)
 let _firmantes = []; // [{nombre, canvas}]
@@ -4696,6 +4893,40 @@ function actualizarVisibilidadFirmantes() {
       } catch(e) { restoreFirmantes(sessionStorage.getItem('_firmantes_session')); }
     } else {
       restoreFirmantes(sessionStorage.getItem('_firmantes_session'));
+    }
+  }
+  // V68: sección asistentes visible solo en CAMINATA DE ENTREGA
+  const esEntrega = caminata === 'CAMINATA DE ENTREGA';
+  const secAsistentes = document.getElementById('seccionAsistentes');
+  if (secAsistentes) secAsistentes.style.display = esEntrega ? 'block' : 'none';
+  if (esEntrega) {
+    if (_asistentes.length === 0) {
+      const restoreAsistentes = (raw) => {
+        if (raw) {
+          try {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.length > 0) {
+              _asistentes = parsed.map(a => ({ area: a.area || '', titular: a.titular || '', manual: !!a.manual }));
+            }
+          } catch(e) {}
+        }
+        renderAsistentes();
+      };
+      if (db) {
+        try {
+          const tx = db.transaction('config', 'readonly');
+          const req = tx.objectStore('config').get('_asistentes_idb');
+          req.onsuccess = () => {
+            if (req.result?.value) restoreAsistentes(req.result.value);
+            else restoreAsistentes(sessionStorage.getItem('_asistentes_session'));
+          };
+          req.onerror = () => restoreAsistentes(sessionStorage.getItem('_asistentes_session'));
+        } catch(e) { restoreAsistentes(sessionStorage.getItem('_asistentes_session')); }
+      } else {
+        restoreAsistentes(sessionStorage.getItem('_asistentes_session'));
+      }
+    } else {
+      renderAsistentes();
     }
   }
   // Actualizar checklist
@@ -5023,6 +5254,8 @@ async function guardarBorrador() {
     });
     // Leer firmantes
     const firs = _firmantes.map(f => ({ nombre: f.nombre, cargo: f.cargo, empresa: f.empresa, data: f.data }));
+    // V68: asistentes seleccionados (Caminata de Entrega)
+    const asis = _asistentes.map(a => ({ area: a.area, titular: a.titular, manual: !!a.manual }));
     // V44: firmas IC (Inspección + Construcción)
     const firmasIC = {
       inspeccion: _icFirmaData || null,
@@ -5032,7 +5265,7 @@ async function guardarBorrador() {
     const sub = cfg.subsistema || '—';
     const fecha = new Date().toLocaleDateString('es-CL', { day:'2-digit', month:'short', year:'2-digit' });
     const nombre = tipo + ' · ' + sub + ' · ' + fecha;
-    const borrador = { nombre, tipo, fechaCreacion: Date.now(), config: cfg, items, firmantes: firs, firmasIC };
+    const borrador = { nombre, tipo, fechaCreacion: Date.now(), config: cfg, items, firmantes: firs, firmasIC, asistentes: asis };
     await new Promise((res, rej) => {
       const tx = db.transaction('borradores', 'readwrite');
       const req = tx.objectStore('borradores').add(borrador);
@@ -5073,6 +5306,9 @@ async function cargarBorrador(id) {
       empresa: f.empresa || '', data: f.data || null
     }));
     guardarFirmantesSession();
+    // V68: restaurar asistentes del borrador
+    _asistentes = (borrador.asistentes || []).map(a => ({ area: a.area || '', titular: a.titular || '', manual: !!a.manual }));
+    guardarAsistentesIdb();
 
     // 4. Limpiar y restaurar items (1 transacción para clear + multiple add)
     await new Promise((res, rej) => {
@@ -5126,6 +5362,7 @@ async function cargarBorrador(id) {
     // 7. Renderizar items y firmantes (FIX bug crítico #1)
     await renderItems();
     renderFirmantes(); // ← antes no se llamaba, por eso había que apretar "Agregar firma"
+    renderAsistentes(); // V68
 
     // 8. Repintar canvas de firmas CAM (la dataURI está en _firmantes[i].data)
     setTimeout(() => {

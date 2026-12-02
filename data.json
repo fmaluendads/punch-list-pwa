@@ -12928,5 +12928,253 @@
   ],
   "ingenierosSistema": [
     "Luis Hernandez Toledo"
+  ],
+  "asistentesCaminata": [
+    {
+      "area": "DAO",
+      "titular": "Ana Villablanca Ferrada",
+      "correo": "AVill041@codelco.cl",
+      "categoria": "Minería e Infraestructura"
+    },
+    {
+      "area": "DAO",
+      "titular": "Carlos Barahona Vergara",
+      "correo": "CBara007@codelco.cl",
+      "categoria": "Minería e Infraestructura"
+    },
+    {
+      "area": "DAO",
+      "titular": "Vicente Ortega Contreras",
+      "correo": "VOrte004@codelco.cl",
+      "categoria": "Minería e Infraestructura"
+    },
+    {
+      "area": "DAO",
+      "titular": "Alfredo Caceres Coca",
+      "correo": "ACace005@codelco.cl",
+      "categoria": "Minería e Infraestructura"
+    },
+    {
+      "area": "DAO",
+      "titular": "Jose Diaz Aravena",
+      "correo": "JDiaz113@codelco.cl",
+      "categoria": "Minería e Infraestructura"
+    },
+    {
+      "area": "DAO",
+      "titular": "Freddy Diaz Tapia",
+      "correo": "FDiaz024@codelco.cl",
+      "categoria": "Minería e Infraestructura"
+    },
+    {
+      "area": "Servicios",
+      "titular": "Rodrigo Cortes Frias",
+      "correo": "RCort055@codelco.cl",
+      "categoria": "Infraestructura"
+    },
+    {
+      "area": "Servicios",
+      "titular": "Mauricio Carmona Alfaro",
+      "correo": "MCarmona@codelco.cl",
+      "categoria": "Infraestructura"
+    },
+    {
+      "area": "Servicios",
+      "titular": "Javiera Villar Morales",
+      "correo": "JVill141@codelco.cl",
+      "categoria": "Infraestructura"
+    },
+    {
+      "area": "Servicios",
+      "titular": "Boris Taglioni Valenzuela",
+      "correo": "BTagl001@codelco.cl",
+      "categoria": "Infraestructura"
+    },
+    {
+      "area": "Mantenimiento eléctrico",
+      "titular": "Alfonso Piña Abarca",
+      "correo": "APina002@codelco.cl",
+      "categoria": "Infraestructura"
+    },
+    {
+      "area": "Mantenimiento eléctrico",
+      "titular": "Cristian Guerrero Avila",
+      "correo": "CGuerrer@codelco.cl",
+      "categoria": "Infraestructura"
+    },
+    {
+      "area": "SIM",
+      "titular": "Álvaro Orellana Bobadilla",
+      "correo": "AOrel004@codelco.cl",
+      "categoria": "Minería e Infraestructura"
+    },
+    {
+      "area": "SIM",
+      "titular": "Alejandro Ayala Santander",
+      "correo": "AAyal010@codelco.cl",
+      "categoria": "Minería e Infraestructura"
+    },
+    {
+      "area": "SIM",
+      "titular": "Aaron Kemp Canon",
+      "correo": "AKemp001@codelco.cl",
+      "categoria": "Minería e Infraestructura"
+    },
+    {
+      "area": "SIM",
+      "titular": "Diego Astudillo Lagorio",
+      "correo": "DAstu007@codelco.cl",
+      "categoria": "Minería e Infraestructura"
+    },
+    {
+      "area": "SIM",
+      "titular": "Mirna Cofre Castillo",
+      "correo": "MCofr007@codelco.cl",
+      "categoria": "Minería e Infraestructura"
+    },
+    {
+      "area": "SIM",
+      "titular": "Roberto Durán Ramírez",
+      "correo": "RDura005@codelco.cl",
+      "categoria": "Minería e Infraestructura"
+    },
+    {
+      "area": "GOMS M.NORTE",
+      "titular": "Álvaro González Marin",
+      "correo": "AGonz062@codelco.cl",
+      "categoria": "Cuando aplique según MB"
+    },
+    {
+      "area": "GOMS M.NORTE",
+      "titular": "Lucas Mardones Osses",
+      "correo": "LMard003@codelco.cl",
+      "categoria": "Cuando aplique según MB"
+    },
+    {
+      "area": "GOMS M.NORTE",
+      "titular": "Hugo Fuentes Zúñiga",
+      "correo": "HFuen018@codelco.cl",
+      "categoria": "Cuando aplique según MB"
+    },
+    {
+      "area": "GOMS M.NORTE",
+      "titular": "Marco San Martin Quijada",
+      "correo": "MSanm008@codelco.cl",
+      "categoria": "Cuando aplique según MB"
+    },
+    {
+      "area": "GOMS M.NORTE",
+      "titular": "Adriano Zandonai Bonani",
+      "correo": "AZand001@codelco.cl",
+      "categoria": "Cuando aplique según MB"
+    },
+    {
+      "area": "GOMS M.SUR",
+      "titular": "Edgardo Madariaga Gallardo",
+      "correo": "EMada005@codelco.cl",
+      "categoria": "Cuando aplique según MB"
+    },
+    {
+      "area": "GOMS M.SUR",
+      "titular": "Juan Canales Hernández",
+      "correo": "JCana015@codelco.cl",
+      "categoria": "Cuando aplique según MB"
+    },
+    {
+      "area": "GOMS M.SUR",
+      "titular": "Auristela Robles de la Rivera",
+      "correo": "ARobl008@codelco.cl",
+      "categoria": "Cuando aplique según MB"
+    },
+    {
+      "area": "GOMS M.SUR",
+      "titular": "Nicolás Marchant Silva",
+      "correo": "NMarc001@codelco.cl",
+      "categoria": "Cuando aplique según MB"
+    },
+    {
+      "area": "GOMS M.SUR",
+      "titular": "Alejandra Pizarro Valdebenito",
+      "correo": "NMarc001@codelco.cl",
+      "categoria": "Cuando aplique según MB"
+    },
+    {
+      "area": "GOMS M.SUR",
+      "titular": "Juan Morales Navarro",
+      "correo": "JMora106@codelco.cl",
+      "categoria": "Cuando aplique según MB"
+    },
+    {
+      "area": "PEM GOMS",
+      "titular": "Mario Saavedra Reyes",
+      "correo": "MSaavedr@codelco.cl",
+      "categoria": "Transversales"
+    },
+    {
+      "area": "PEM GOMS",
+      "titular": "Mauricio Jaque",
+      "correo": "MJaqu007@codelco.cl",
+      "categoria": "Transversales"
+    },
+    {
+      "area": "PEM GOMS",
+      "titular": "Germano Roco",
+      "correo": "GRoco002@codelco.cl",
+      "categoria": "Transversales"
+    },
+    {
+      "area": "Calidad",
+      "titular": "Alejandro Ossandon Lazcano",
+      "correo": "Aossa008@contratistas.codelco.cl",
+      "categoria": "Transversales"
+    },
+    {
+      "area": "Calidad",
+      "titular": "Patricia Contreras Godoy",
+      "correo": "PCont032@contratistas.codelco.cl",
+      "categoria": "Transversales"
+    },
+    {
+      "area": "Calidad",
+      "titular": "Gabriel Cisternas Torres",
+      "correo": "GCist005@contratistas.codelco.cl",
+      "categoria": "Transversales"
+    },
+    {
+      "area": "Calidad",
+      "titular": "Jose Figueroa Valenzuela",
+      "correo": "JFigu032@contratistas.codelco.cl",
+      "categoria": "Transversales"
+    },
+    {
+      "area": "Calidad",
+      "titular": "Daniel Saez Zambrano",
+      "correo": "DSaez003@contratistas.codelco.cl",
+      "categoria": "Transversales"
+    },
+    {
+      "area": "Calidad",
+      "titular": "Eduardo Montiel Toledo",
+      "correo": "EMont014@contratistas.codelco.cl",
+      "categoria": "Transversales"
+    },
+    {
+      "area": "Calidad",
+      "titular": "Alexis Pacheco Arnaiz",
+      "correo": "APach008@contratistas.codelco.cl",
+      "categoria": "Transversales"
+    },
+    {
+      "area": "Calidad",
+      "titular": "Jonathan Mella Matamala",
+      "correo": "JMell011@contratistas.codelco.cl",
+      "categoria": "Transversales"
+    },
+    {
+      "area": "Calidad",
+      "titular": "Diego Diaz Cueto",
+      "correo": "DDiaz045@contratistas.codelco.cl",
+      "categoria": "Transversales"
+    }
   ]
 }
