@@ -1531,7 +1531,7 @@ textarea { resize: vertical; min-height: 80px; }
     <button class="btn btn-danger" onclick="confirmarNuevaInspeccion()" style="margin-top:0;background:rgba(239,68,68,0.12);border:1px solid var(--danger);color:var(--danger)">🧹 Nueva Inspección — Limpiar Todo</button>
     <!-- V52: Indicador de versión visible — debe coincidir con CACHE_NAME en sw.js -->
     <div style="text-align:center;font-size:10px;color:#666;margin-top:24px;padding:10px;border-top:1px solid var(--slate-lt);">
-      Punch List PWA · <span id="appVersionLabel">V70</span> · WBS Sync: <span id="appLastSync">—</span>
+      Punch List PWA · <span id="appVersionLabel">V68</span> · WBS Sync: <span id="appLastSync">—</span>
     </div>
   </div>
 
@@ -1692,7 +1692,7 @@ textarea { resize: vertical; min-height: 80px; }
   </div>
 </main>
 
-<button id="pdfPrintBtn" onclick="imprimirPDF()">🖨️ Imprimir / Guardar PDF</button>
+<button id="pdfPrintBtn" onclick="document.getElementById('_pdfFrame').contentWindow.print()">🖨️ Imprimir / Guardar PDF</button>
 
 <datalist id="cargos-list">
   <option value="Inspector de Calidad">
@@ -1923,7 +1923,7 @@ let _selectedWBSRecord = null;
 // V52: flag para deshabilitar listeners de persistencia durante cargarBorrador (evita pisar datos)
 let _loadingBorrador = false;
 // V52: versión visible en la UI — debe coincidir con CACHE_NAME en sw.js
-const APP_VERSION = 'V70';
+const APP_VERSION = 'V68';
 
 // ==================== INDEXEDDB ====================
 const DB_NAME = 'PunchListDB';
@@ -2911,8 +2911,8 @@ async function onSinSSChange() {
     if (ssGuardado) {
       // V63: restaurar por ss_id + empresa, con fallback a primera ocurrencia
       const empGuardada = await getConfig('empresa') || '';
-      const rec = ((DATOS && DATOS.wbsData) || []).find(r => r.ss_id === ssGuardado && r.empresa === empGuardada)
-               || ((DATOS && DATOS.wbsData) || []).find(r => r.ss_id === ssGuardado); // V68-fix: window.DATOS siempre era undefined
+      const rec = (window.DATOS?.wbsData || []).find(r => r.ss_id === ssGuardado && r.empresa === empGuardada)
+               || (window.DATOS?.wbsData || []).find(r => r.ss_id === ssGuardado);
       if (rec) applyWBSRecord(rec, false);
     }
   }
@@ -3177,7 +3177,6 @@ async function nuevaInspeccion() {
   const _pf = document.getElementById('_pdfFrame');
   if (_pf) _pf.parentNode.removeChild(_pf);
   document.getElementById('pdfPrintBtn').style.display = 'none';
-  _pdfHtmlActual = null; // V70
 
   // 6. Refrescar listas
   await renderItems();
@@ -3649,62 +3648,6 @@ function fmtFecha(str) {
   return p[2] + '/' + p[1] + '/' + p[0].slice(2);
 }
 
-// V69: disparo robusto del print — Chrome Android ignora print() de un iframe
-// oculto si no se hace focus() antes; además el onclick viejo fallaba mudo si
-// el iframe ya no existía (race con Nueva inspección).
-let _pdfHtmlActual = null; // V70: HTML del último PDF generado, para la ruta Android
-
-function imprimirPDF() {
-  // V70: Chrome Android NO soporta print() sobre iframes — lo ignora en silencio,
-  // sin excepción (por eso el fallback V69 nunca se disparaba). En Android se abre
-  // el informe en una pestaña propia, donde print() sí funciona a nivel top-level.
-  const esAndroid = /Android/i.test(navigator.userAgent || '');
-  if (esAndroid) {
-    if (!_pdfHtmlActual) {
-      showToast('El PDF ya no está disponible — genérelo de nuevo', 'error');
-      const btnA = document.getElementById('pdfPrintBtn');
-      if (btnA) btnA.style.display = 'none';
-      return;
-    }
-    let w = null;
-    try { w = window.open('', '_blank'); } catch(e) {}
-    if (!w) {
-      showToast('No se pudo abrir el informe — permita ventanas emergentes', 'error');
-      return;
-    }
-    try {
-      w.document.open();
-      w.document.write(_pdfHtmlActual);
-      w.document.close();
-      const disparar = () => { try { w.focus(); w.print(); } catch(e) {} };
-      if (w.document.readyState === 'complete') setTimeout(disparar, 400);
-      else w.onload = () => setTimeout(disparar, 400);
-      showToast('Informe abierto — si no aparece el diálogo, use ⋮ → Compartir → Imprimir');
-    } catch(e) {
-      showToast('No se pudo abrir el informe: ' + e.message, 'error');
-    }
-    return;
-  }
-  // Escritorio: iframe oculto + focus + print (V69)
-  const pf = document.getElementById('_pdfFrame');
-  if (!pf || !pf.contentWindow) {
-    showToast('El PDF ya no está disponible — genérelo de nuevo', 'error');
-    const btn = document.getElementById('pdfPrintBtn');
-    if (btn) btn.style.display = 'none';
-    return;
-  }
-  try {
-    pf.contentWindow.focus();
-    pf.contentWindow.print();
-  } catch(e) {
-    // Fallback: imprimir el documento principal — el CSS @media print ya
-    // oculta todo menos el iframe y lo muestra a pantalla completa
-    try { window.print(); } catch(e2) {
-      showToast('No se pudo abrir el diálogo de impresión: ' + e2.message, 'error');
-    }
-  }
-}
-
 async function generatePDF() {
   // Código automático según tipo de caminata
   const _tipoCam = await getConfig('caminata') || 'INSPECCIÓN';
@@ -3910,7 +3853,6 @@ async function generatePDF() {
         /<head>/i,
         '<head><title>' + safeTitle + '</title>'
       );
-      _pdfHtmlActual = htmlConTitle; // V70: disponible para la ruta Android
 
       // Iframe oculto para renderizar — print() lo dispara el usuario con gesto directo
       // Destruir y recrear cada vez para garantizar que onload se dispare (evita race condition)
@@ -3922,23 +3864,8 @@ async function generatePDF() {
       document.body.appendChild(pdfFrame);
 
       pdfFrame.onload = () => {
-        // V69: mostrar el botón recién cuando TODAS las fotos del iframe
-        // terminaron de cargar — cierra la race condition #8 (print en blanco)
-        const _mostrarBtn = () => {
-          document.getElementById('pdfPrintBtn').style.display = 'block';
-          showToast('PDF listo — toque el botón naranja para imprimir');
-        };
-        try {
-          const imgs = Array.from(pdfFrame.contentDocument ? pdfFrame.contentDocument.images : []);
-          const pendientes = imgs.filter(im => !im.complete);
-          if (pendientes.length === 0) { _mostrarBtn(); return; }
-          let faltan = pendientes.length;
-          let listo = false;
-          const unaMenos = () => { faltan--; if (faltan <= 0 && !listo) { listo = true; _mostrarBtn(); } };
-          pendientes.forEach(im => { im.onload = unaMenos; im.onerror = unaMenos; });
-          // Red de seguridad: si algún evento no dispara, mostrar igual a los 4s
-          setTimeout(() => { if (!listo) { listo = true; _mostrarBtn(); } }, 4000);
-        } catch(e) { _mostrarBtn(); }
+        document.getElementById('pdfPrintBtn').style.display = 'block';
+        showToast('PDF listo — toque el botón naranja para imprimir');
       };
       pdfFrame.srcdoc = htmlConTitle;
     }
@@ -4825,7 +4752,7 @@ function _descargarWord(d) {
 let _asistentes = [];
 
 function _asistentesBase() {
-  return (DATOS && DATOS.asistentesCaminata) ? DATOS.asistentesCaminata : []; // V68-fix: `let DATOS` no existe en window
+  return (window.DATOS && DATOS.asistentesCaminata) ? DATOS.asistentesCaminata : [];
 }
 
 function _asistKey(a) { return a.area + '||' + a.titular; }
@@ -4907,7 +4834,7 @@ function renderAsistentes() {
   const cnt = document.getElementById('asistCount');
   if (cnt) cnt.textContent = _asistentes.length + (_asistentes.length === 1 ? ' seleccionado' : ' seleccionados');
   const selArea = document.getElementById('asistManualArea');
-  if (selArea && selArea.options.length <= 1) {
+  if (selArea && selArea.options.length === 0) {
     let opts = '<option value="">Área del asistente…</option>';
     const areasBase = [];
     base.forEach(p => { if (areasBase.indexOf(p.area) === -1) areasBase.push(p.area); });
@@ -5406,7 +5333,7 @@ async function cargarBorrador(id) {
     if (cfg.subsistema) {
       // V63: la existencia se valida por ss_id + empresa; si el SS existe solo bajo otra empresa,
       // se restaura el derived manualmente desde el cfg del borrador (evita mezclar empresas duplicadas).
-      const rec = ((DATOS && DATOS.wbsData) || []).find(r => r.ss_id === cfg.subsistema && (!cfg.empresa || r.empresa === cfg.empresa)); // V68-fix: window.DATOS siempre era undefined
+      const rec = (window.DATOS?.wbsData || []).find(r => r.ss_id === cfg.subsistema && (!cfg.empresa || r.empresa === cfg.empresa));
       if (!rec) {
         // SS no existe en catálogo actual → restaurar derived manualmente desde cfg
         const derivedMap = {

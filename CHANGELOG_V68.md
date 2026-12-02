@@ -12,6 +12,10 @@
 - `data.json`: nueva sección `asistentesCaminata` (campos `area`, `titular`, `correo`, `categoria`). Correo y categoría se almacenan para uso futuro pero **no se imprimen**. `wbsData` sin cambios (908 SS).
 - ⚠️ Escalado a quien mantiene la nómina: Alejandra Pizarro Valdebenito (GOMS M.SUR) comparte correo con Nicolás Marchant (`NMarc001@codelco.cl`) en la planilla origen — probable error de copiado; se cargó verbatim.
 
+### Fixed
+- **Lista de asistentes salía vacía** aunque `data.json` traía la nómina: la base se leía vía `window.DATOS`, pero `DATOS` es un `let` top-level que no se registra en `window`, por lo que siempre devolvía `[]`. Corregido a referencia directa.
+- **Mismo patrón latente desde V63**: las restauraciones WBS por `ss_id`+`empresa` en `loadConfig` y `cargarBorrador` también usaban `window.DATOS?.wbsData` (siempre `undefined`), por lo que nunca validaban contra el catálogo y caían siempre al fallback. Corregidas las 4 referencias de una vez (lección V57/V58: patrón sistemático se arregla completo).
+
 ### Notas técnicas
 - Validado: `node --check` OK · balance de llaves = 0 · smoke test con `python-docx` + LibreOffice (CAM-ENT con asistentes y manual ✓; regresión: CAM-REC y CAM-ENT sin asistentes no generan la tabla ✓).
 - `CACHE_NAME = 'punch-list-v68'` + `APP_VERSION = 'V68'` + `appVersionLabel` sincronizados (regla 9).
